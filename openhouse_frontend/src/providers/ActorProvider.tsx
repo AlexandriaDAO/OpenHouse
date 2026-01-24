@@ -15,16 +15,24 @@ import useRouletteActor from '../hooks/actors/useRouletteActor';
 import useDiceActor from '../hooks/actors/useDiceActor';
 import useLedgerActor from '../hooks/actors/useLedgerActor';
 
+// Helper to check if an error is a clock skew issue (NOT an auth error)
+// This happens when the user's system clock is out of sync with IC nodes
+const isClockSkewError = (error: unknown): boolean => {
+  const errorStr = String(error);
+  return (
+    errorStr.includes('Invalid request expiry') ||
+    errorStr.includes('Specified ingress_expiry not within expected range') ||
+    errorStr.includes('request expired')
+  );
+};
+
 // Helper to check if an error indicates invalid/stale authentication
 // Be careful: error JSON dumps contain "ingress_expiry" as a field name in request details,
 // so we must check for actual error messages, not just field names
 const isAuthenticationError = (error: unknown): boolean => {
   const errorStr = String(error);
   return (
-    // Session expiry errors - must match actual error messages
-    errorStr.includes('Invalid request expiry') ||
-    errorStr.includes('Specified ingress_expiry not within expected range') ||
-    errorStr.includes('request expired') ||
+    // Delegation expiry (actual auth issue)
     (errorStr.includes('delegation') && errorStr.includes('expired')) ||
     // Signature verification errors (stale/corrupted delegation)
     errorStr.includes('Invalid signature') ||
@@ -32,6 +40,34 @@ const isAuthenticationError = (error: unknown): boolean => {
     errorStr.includes('EcdsaP256 signature could not be verified')
   );
 };
+
+// Clock skew warning modal - doesn't log out, just warns
+function ClockSkewModal({ onDismiss }: { onDismiss: () => void }) {
+  return createPortal(
+    <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[9999]">
+      <div className="bg-gray-900 rounded-xl p-6 max-w-md w-full mx-4 border border-yellow-500/50 shadow-2xl">
+        <div className="text-center">
+          <div className="text-4xl mb-4">⏰</div>
+          <h3 className="text-xl font-bold text-yellow-400 mb-2">System Clock Out of Sync</h3>
+          <p className="text-gray-300 mb-4">
+            Your device's clock appears to be incorrect. This prevents secure
+            communication with the network. Please sync your system clock and try again.
+          </p>
+          <p className="text-gray-400 text-sm mb-4">
+            On Windows: Settings → Time & Language → Sync now
+          </p>
+          <button
+            onClick={onDismiss}
+            className="w-full px-6 py-3 bg-yellow-600 text-white font-bold rounded-lg hover:bg-yellow-500 transition"
+          >
+            Dismiss
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}
 
 // Authentication error modal component
 function AuthErrorModal({ onLogout }: { onLogout: () => Promise<void> }) {
@@ -96,6 +132,7 @@ function AuthErrorModal({ onLogout }: { onLogout: () => Promise<void> }) {
 export function ActorProvider() {
   const { identity, clear, status } = useIdentity();
   const [showAuthError, setShowAuthError] = useState(false);
+  const [showClockSkew, setShowClockSkew] = useState(false);
   const isLoggingOut = useRef(false);
   // Track if we've ever had a valid authenticated session this page load
   const hadValidSession = useRef(false);
@@ -154,6 +191,13 @@ export function ActorProvider() {
   const onRequestError = useCallback((data: InterceptorErrorData) => {
     console.error('Request error:', data.methodName, data.error);
 
+    // Check for clock skew first - this is NOT an auth error, don't log out
+    if (isClockSkewError(data.error)) {
+      console.warn('Clock skew detected - system clock may be out of sync');
+      setShowClockSkew(true);
+      return new Error('System clock appears out of sync. Please sync your clock and retry.');
+    }
+
     // Check if this is an authentication error (expired or invalid signature)
     if (isAuthenticationError(data.error)) {
       handleAuthError();
@@ -169,6 +213,13 @@ export function ActorProvider() {
 
   const onResponseError = useCallback((data: InterceptorErrorData) => {
     console.error('Response error:', data.methodName, data.error);
+
+    // Check for clock skew first - this is NOT an auth error, don't log out
+    if (isClockSkewError(data.error)) {
+      console.warn('Clock skew detected - system clock may be out of sync');
+      setShowClockSkew(true);
+      return new Error('System clock appears out of sync. Please sync your clock and retry.');
+    }
 
     // Check if this is an authentication error (expired or invalid signature)
     if (isAuthenticationError(data.error)) {
@@ -212,6 +263,10 @@ export function ActorProvider() {
   // Use portal for the modal so it renders even though we return null
   if (showAuthError) {
     return <AuthErrorModal onLogout={clear} />;
+  }
+
+  if (showClockSkew) {
+    return <ClockSkewModal onDismiss={() => setShowClockSkew(false)} />;
   }
 
   return null;

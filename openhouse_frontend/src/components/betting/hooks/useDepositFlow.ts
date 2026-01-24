@@ -38,11 +38,11 @@ export function useDepositFlow(props: BettingRailProps): DepositFlowState {
   }, [clearMessages]);
 
   const closeModal = useCallback(() => {
-    if (!isDepositing) {
+    if (!isDepositing && !isWithdrawing) {
       setShowModal(false);
       clearMessages();
     }
-  }, [isDepositing, clearMessages]);
+  }, [isDepositing, isWithdrawing, clearMessages]);
 
   // Deposit: Approve → Transfer
   const handleDeposit = useCallback(async () => {

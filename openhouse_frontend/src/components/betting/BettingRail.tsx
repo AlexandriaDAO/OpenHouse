@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useBettingState } from './hooks/useBettingState';
@@ -31,9 +31,6 @@ export function BettingRail(props: any) {
   const betting = useBettingState(props);
   const deposit = useDepositFlow(props);
 
-  // Cash out confirmation modal
-  const [showCashOutModal, setShowCashOutModal] = useState(false);
-
   const {
     betAmount,
     gameBalanceUSDT,
@@ -56,36 +53,6 @@ export function BettingRail(props: any) {
 
 
   const atMax = betAmount >= maxBet || betAmount >= gameBalanceUSDT;
-
-  // Handle cash out with confirmation
-  const handleCashOutClick = () => {
-    if (gameBalance > 0n) {
-      setShowCashOutModal(true);
-    }
-  };
-
-  const confirmCashOut = async () => {
-    setShowCashOutModal(false);
-    await deposit.handleWithdrawAll();
-  };
-
-  // Cash Out Confirmation Modal
-  const CashOutModal = () => (
-    <div className="modal-overlay" onClick={() => setShowCashOutModal(false)}>
-      <div className="modal-content" onClick={e => e.stopPropagation()}>
-        <h3>Cash Out</h3>
-        <p>Withdraw all {formatUSDT(gameBalance)} chips to your wallet?</p>
-        <div className="modal-buttons">
-          <button onClick={() => setShowCashOutModal(false)} className="modal-btn modal-btn--cancel">
-            Cancel
-          </button>
-          <button onClick={confirmCashOut} className="modal-btn modal-btn--confirm">
-            Confirm
-          </button>
-        </div>
-      </div>
-    </div>
-  );
 
   return (
     <>
@@ -296,7 +263,6 @@ export function BettingRail(props: any) {
 
       {/* MODALS */}
       {deposit.showModal && <DepositModal deposit={deposit} />}
-      {showCashOutModal && <CashOutModal />}
     </>
   );
 }
