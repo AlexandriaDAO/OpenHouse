@@ -19,6 +19,7 @@ export const IDENTITY_PROVIDERS: IdentityProviderConfig[] = [
   {
     id: 'v2',
     name: 'Internet Identity 2.0',
+    // url: 'https://id.ai/?feature_flag_guided_upgrade=true', // enable this if login fails.
     url: 'https://id.ai',
     description: 'Sign in with Google, Microsoft, or Apple',
     isBeta: true,

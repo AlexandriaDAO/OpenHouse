@@ -4,6 +4,7 @@ import useDice from './useDiceActor';
 import usePlinko from './usePlinkoActor';
 import useCrash from './useCrashActor';
 import useRoulette from './useRouletteActor';
+import useMines from './useMinesActor';
 
 interface UseGameActorResult {
   actor: LiquidityActorInterface | null;
@@ -25,6 +26,7 @@ export function useGameActor(gameId: GameType): UseGameActorResult {
   const plinko = usePlinko();
   const crash = useCrash();
   const roulette = useRoulette();
+  const mines = useMines();
 
   // Map game ID to corresponding actor result
   // ic-use-actor returns { actor, isSuccess, ... } but we normalize to { actor, isReady }
@@ -33,6 +35,7 @@ export function useGameActor(gameId: GameType): UseGameActorResult {
     plinko: { actor: plinko.actor as LiquidityActorInterface | null, isReady: plinko.isSuccess },
     crash: { actor: crash.actor as LiquidityActorInterface | null, isReady: crash.isSuccess },
     roulette: { actor: roulette.actor as LiquidityActorInterface | null, isReady: roulette.isSuccess },
+    mines: { actor: mines.actor as LiquidityActorInterface | null, isReady: mines.isSuccess },
   };
 
   return actorMap[gameId];

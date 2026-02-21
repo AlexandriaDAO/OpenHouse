@@ -1,38 +1,220 @@
-type Result_1 = 
- variant {
-   err: text;
-   ok: PlinkoResult;
- };
-type Result = 
- variant {
-   err: text;
-   ok: MultiBallResult;
- };
-type PlinkoResult = 
- record {
-   final_position: nat8;
-   multiplier: float64;
-   path: vec bool;
-   win: bool;
- };
-type MultiBallResult = 
- record {
-   average_multiplier: float64;
-   ball_count: nat8;
-   balls: vec PlinkoResult;
-   total_multiplier: float64;
- };
-service : {
-  /// Drop a single ball down the 8-row Plinko board
-  drop_ball: () -> (Result_1);
-  /// Drop multiple balls (1-10) down the Plinko board
-  drop_balls: (num_balls: nat8) -> (Result);
-  /// Get expected value (should be 0.99 for 1% house edge)
-  get_expected_value: () -> (float64) query;
-  /// Get the mathematical formula as text
-  get_formula: () -> (text) query;
-  /// Get all 9 multipliers (positions 0-8)
-  get_multipliers: () -> (vec float64) query;
-  /// Test/greet function
-  greet: (name: text) -> (text) query;
+type AbandonedEntry = record {
+  user : principal;
+  timestamp : nat64;
+  amount : nat64;
+};
+type ApyInfo = record {
+  days_calculated : nat32;
+  total_volume : nat64;
+  expected_apy_percent : float64;
+  actual_apy_percent : float64;
+  total_profit : int64;
+};
+type AuditEntry = record { event : AuditEvent; timestamp : nat64 };
+type AuditEvent = variant {
+  BalanceCredited : record {
+    user : principal;
+    new_balance : nat64;
+    amount : nat64;
+  };
+  WithdrawalInitiated : record { user : principal; amount : nat64 };
+  SlippageProtectionTriggered : record {
+    deposit_amount : nat64;
+    user : principal;
+    actual_shares : nat;
+    expected_min_shares : nat;
+  };
+  BalanceRestored : record { user : principal; amount : nat64 };
+  WithdrawalCompleted : record { user : principal; amount : nat64 };
+  ParentFeeCredited : record { amount : nat64 };
+  SystemError : record { error : text };
+  WithdrawalAbandoned : record { user : principal; amount : nat64 };
+  WithdrawalExpired : record { user : principal; amount : nat64 };
+  ParentFeeFallback : record { amount : nat64; reason : text };
+  WithdrawalFailed : record { user : principal; amount : nat64 };
+  LPRestored : record { user : principal; amount : nat64 };
+  SystemInfo : record { message : text };
+  SystemRefundCredited : record {
+    user : principal;
+    new_balance : nat64;
+    amount : nat64;
+  };
+};
+type CashoutResult = record {
+  bet_amount : nat64;
+  server_seed : text;
+  final_multiplier : float64;
+  revealed_count : nat8;
+  game_id : nat64;
+  win_amount : nat64;
+  mine_positions : blob;
+};
+type ClickResult = record {
+  is_mine : bool;
+  server_seed : opt text;
+  potential_win : nat64;
+  revealed_count : nat8;
+  game_id : nat64;
+  game_status : GameStatus;
+  new_multiplier : float64;
+  mine_positions : opt blob;
+  tile_index : nat8;
+};
+type DailySnapshot = record {
+  day_timestamp : nat64;
+  daily_volume : nat64;
+  share_price : nat64;
+  pool_reserve_end : nat64;
+  daily_pool_profit : int64;
+};
+type GameConfig = record {
+  bet_amount : nat64;
+  client_seed : text;
+  mine_count : nat8;
+};
+type GameStatus = variant { Won; Lost; Active };
+type GameSummary = record {
+  id : nat64;
+  multiplier : float64;
+  bet_amount : nat64;
+  status : GameStatus;
+  revealed_count : nat8;
+  created_at : nat64;
+  mine_count : nat8;
+  ended_at : opt nat64;
+  payout : nat64;
+};
+type GameView = record {
+  id : nat64;
+  bet_amount : nat64;
+  status : GameStatus;
+  server_seed : opt text;
+  tiles : vec TileView;
+  potential_win : nat64;
+  player : principal;
+  revealed_count : nat8;
+  current_multiplier : float64;
+  created_at : nat64;
+  server_seed_hash : text;
+  mine_count : nat8;
+  mine_positions : opt blob;
+  ended_at : opt nat64;
+};
+type HealthCheck = record {
+  stable_memory_pages : nat64;
+  total_deposits : nat64;
+  is_healthy : bool;
+  calculated_total : nat64;
+  heap_memory_bytes : nat64;
+  is_solvent : bool;
+  total_abandoned_amount : nat64;
+  health_status : text;
+  unique_lps : nat64;
+  unique_users : nat64;
+  pool_reserve : nat64;
+  timestamp : nat64;
+  excess : int64;
+  excess_usdt : float64;
+  pending_withdrawals_count : nat64;
+  canister_balance : nat64;
+  pending_withdrawals_total_amount : nat64;
+};
+type LPPosition = record {
+  shares : nat;
+  pool_ownership_percent : float64;
+  redeemable_usdt : nat;
+};
+type LPPositionInfo = record { shares : nat; user : principal };
+type MultiplierEntry = record { multiplier : float64; clicks : nat8 };
+type OrphanedFundsReport = record {
+  abandoned_count : nat64;
+  total_abandoned_amount : nat64;
+  recent_abandonments : vec AbandonedEntry;
+};
+type PendingWithdrawal = record {
+  created_at : nat64;
+  withdrawal_type : WithdrawalType;
+};
+type PendingWithdrawalInfo = record {
+  user : principal;
+  created_at : nat64;
+  amount : nat64;
+  withdrawal_type : text;
+};
+type PoolStats = record {
+  total_shares : nat;
+  share_price : nat;
+  pool_reserve : nat;
+  total_liquidity_providers : nat64;
+  is_initialized : bool;
+  minimum_liquidity_burned : nat;
+};
+type Result = variant { Ok : nat64; Err : text };
+type Result_1 = variant { Ok : vec UserBalance; Err : text };
+type Result_10 = variant { Ok : StartGameResponse; Err : text };
+type Result_11 = variant { Ok : bool; Err : text };
+type Result_2 = variant { Ok : vec LPPositionInfo; Err : text };
+type Result_3 = variant { Ok : vec PendingWithdrawalInfo; Err : text };
+type Result_4 = variant { Ok : vec AuditEntry; Err : text };
+type Result_5 = variant { Ok : OrphanedFundsReport; Err : text };
+type Result_6 = variant { Ok : HealthCheck; Err : text };
+type Result_7 = variant { Ok : nat; Err : text };
+type Result_8 = variant { Ok : CashoutResult; Err : text };
+type Result_9 = variant { Ok : ClickResult; Err : text };
+type StartGameResponse = record {
+  bet_amount : nat64;
+  server_seed_hash : text;
+  game_id : nat64;
+  mine_count : nat8;
+};
+type TileState = variant { Mine; Revealed; Hidden };
+type TileView = record { state : TileState };
+type UserBalance = record { balance : nat64; user : principal };
+type WithdrawalType = variant {
+  LP : record { fee : nat64; shares : nat; reserve : nat; amount : nat64 };
+  User : record { amount : nat64 };
+};
+service : () -> {
+  abandon_withdrawal : () -> (Result);
+  admin_get_all_balances : (nat64, nat64) -> (Result_1) query;
+  admin_get_all_balances_complete : () -> (Result_1) query;
+  admin_get_all_lp_positions : (nat64, nat64) -> (Result_2) query;
+  admin_get_all_lp_positions_complete : () -> (Result_2) query;
+  admin_get_all_pending_withdrawals : () -> (Result_3) query;
+  admin_get_audit_log : (nat64, nat64) -> (Result_4) query;
+  admin_get_audit_log_count : () -> (Result) query;
+  admin_get_orphaned_funds_report : (opt nat64) -> (Result_5) query;
+  admin_get_orphaned_funds_report_full : () -> (Result_5) query;
+  admin_health_check : () -> (Result_6);
+  calculate_multiplier_preview : (nat8, nat8) -> (float64) query;
+  calculate_shares_preview : (nat64) -> (Result_7) query;
+  can_accept_bets : () -> (bool) query;
+  cash_out : (nat64) -> (Result_8);
+  click_tile : (nat64, nat8) -> (Result_9);
+  deposit : (nat64) -> (Result);
+  deposit_liquidity : (nat64, opt nat) -> (Result_7);
+  get_active_game : () -> (opt GameView) query;
+  get_balance : (principal) -> (nat64) query;
+  get_daily_stats : (nat32) -> (vec DailySnapshot) query;
+  get_game : (nat64) -> (opt GameView) query;
+  get_game_history : (nat32, nat32) -> (vec GameSummary) query;
+  get_house_balance : () -> (nat64) query;
+  get_house_mode : () -> (text) query;
+  get_lp_position : (principal) -> (LPPosition) query;
+  get_max_allowed_payout : () -> (nat64) query;
+  get_max_bet : (nat8) -> (Result) query;
+  get_multiplier_table : (nat8) -> (vec MultiplierEntry) query;
+  get_my_balance : () -> (nat64) query;
+  get_my_lp_position : () -> (LPPosition) query;
+  get_my_withdrawal_status : () -> (opt PendingWithdrawal) query;
+  get_pool_apy : (opt nat32) -> (ApyInfo) query;
+  get_pool_stats : () -> (PoolStats) query;
+  get_stats_count : () -> (nat64) query;
+  get_stats_range : (nat64, nat64) -> (vec DailySnapshot) query;
+  greet : (text) -> (text) query;
+  retry_withdrawal : () -> (Result);
+  start_game : (GameConfig) -> (Result_10);
+  verify_mine_positions : (text, text, nat8, blob) -> (Result_11) query;
+  withdraw_all : () -> (Result);
+  withdraw_all_liquidity : () -> (Result);
 }

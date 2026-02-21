@@ -137,6 +137,27 @@ export const GAME_REGISTRY: Record<string, GameConfig> = {
       gradient: 'from-red-600/5 to-transparent',
     },
   },
+  mines: {
+    id: 'mines',
+    name: 'Mines',
+    icon: '/icons/mines.svg',
+    canisterId: 'cdafl-giaaa-aaaal-qstfq-cai',
+    routes: { base: '/mines' },
+    pages: { home: true, admin: true, liquidity: true },
+    status: 'live',
+    requiresAuth: false,
+    description: 'Uncover tiles on a 5x5 grid, avoid the mines!',
+    sortOrder: 5,
+    minBet: 0.01,
+    maxWin: 100,
+    houseEdge: 1,
+    liquidity: { minDeposit: 10, hasStatistics: true, withdrawalFeePercent: 1 },
+    theme: {
+      primary: 'green-500',
+      accent: 'emerald-400',
+      gradient: 'from-green-500/5 to-transparent',
+    },
+  },
 };
 
 // Helper functions

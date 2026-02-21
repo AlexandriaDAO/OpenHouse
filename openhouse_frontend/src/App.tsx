@@ -11,6 +11,7 @@ import { DiceGame } from './pages/dice';
 import { PlinkoGame } from './pages/plinko';
 import { Crash } from './pages/Crash';
 import { RouletteGame } from './pages/roulette';
+import { MinesGame } from './pages/mines';
 import { Admin } from './pages/Admin';
 import { Wallet } from './pages/Wallet';
 import { Liquidity } from './pages/Liquidity';
@@ -32,6 +33,7 @@ function App() {
                   <Route path="/plinko" element={<PlinkoGame />} />
                   <Route path="/crash" element={<Crash />} />
                   <Route path="/roulette" element={<AdminRoute><RouletteGame /></AdminRoute>} />
+                  <Route path="/mines" element={<MinesGame />} />
                   <Route path="/wallet" element={<Wallet />} />
                   <Route path="/liquidity" element={<Liquidity />} />
                   <Route path="/predict" element={<Predict />} />

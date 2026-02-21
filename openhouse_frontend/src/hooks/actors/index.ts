@@ -13,6 +13,7 @@ export { default as useDice } from './useDiceActor';
 export { default as usePlinko } from './usePlinkoActor';
 export { default as useRoulette } from './useRouletteActor';
 export { default as useCrash } from './useCrashActor';
+export { default as useMines } from './useMinesActor';
 
 // Ledger actor
 export { default as useLedger } from './useLedgerActor';

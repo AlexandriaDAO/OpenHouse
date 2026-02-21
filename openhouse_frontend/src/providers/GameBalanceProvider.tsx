@@ -16,6 +16,7 @@ import useDiceActor from '../hooks/actors/useDiceActor';
 import useCrashActor from '../hooks/actors/useCrashActor';
 import usePlinkoActor from '../hooks/actors/usePlinkoActor';
 import useRouletteActor from '../hooks/actors/useRouletteActor';
+import useMinesActor from '../hooks/actors/useMinesActor';
 
 // Initial state for a game
 const createInitialGameBalance = (): GameBalance => ({
@@ -34,7 +35,7 @@ const createInitialGameStatus = (): GameStatus => ({
 
 // Initial state for the provider
 const createInitialState = (): BalanceProviderState => {
-  const games: GameType[] = ['dice', 'plinko', 'crash', 'roulette'];
+  const games: GameType[] = ['dice', 'plinko', 'crash', 'roulette', 'mines'];
 
   return {
     balances: games.reduce((acc, game) => ({
@@ -73,6 +74,7 @@ export const GameBalanceProvider: React.FC<GameBalanceProviderProps> = ({ childr
   const { actor: crashActor } = useCrashActor();
   const { actor: plinkoActor } = usePlinkoActor();
   const { actor: rouletteActor } = useRouletteActor();
+  const { actor: minesActor } = useMinesActor();
 
   const [state, setState] = useState<BalanceProviderState>(createInitialState());
   const verificationTimers = useRef<Record<GameType, ReturnType<typeof setTimeout> | null>>({
@@ -80,6 +82,7 @@ export const GameBalanceProvider: React.FC<GameBalanceProviderProps> = ({ childr
     plinko: null,
     crash: null,
     roulette: null,
+    mines: null,
   });
 
 
@@ -124,6 +127,13 @@ export const GameBalanceProvider: React.FC<GameBalanceProviderProps> = ({ childr
               (rouletteActor as any).get_house_balance(),
             ]);
             break;
+          case 'mines':
+            if (!minesActor) throw new Error('Mines actor not available');
+            [gameBalance, houseBalance] = await Promise.all([
+              (minesActor as any).get_my_balance(),
+              (minesActor as any).get_house_balance(),
+            ]);
+            break;
           default:
             throw new Error(`Unknown game type: ${game}`);
         }
@@ -163,7 +173,7 @@ export const GameBalanceProvider: React.FC<GameBalanceProviderProps> = ({ childr
 
     // This should never be reached due to the return in the loop, but TypeScript needs it
     throw new Error('Max retries exceeded');
-  }, [ledgerActor, principal, diceActor, crashActor, plinkoActor, rouletteActor]);
+  }, [ledgerActor, principal, diceActor, crashActor, plinkoActor, rouletteActor, minesActor]);
 
   // Refresh balances for a game
   const refreshBalances = useCallback(async (game: GameType) => {
@@ -276,7 +286,8 @@ export const GameBalanceProvider: React.FC<GameBalanceProviderProps> = ({ childr
       (game === 'dice' && diceActor) ||
       (game === 'crash' && crashActor) ||
       (game === 'plinko' && plinkoActor) ||
-      (game === 'roulette' && rouletteActor);
+      (game === 'roulette' && rouletteActor) ||
+      (game === 'mines' && minesActor);
 
     if (!actorAvailable) {
       console.warn(`Actor not available for ${game}, skipping verification`);
@@ -369,7 +380,7 @@ export const GameBalanceProvider: React.FC<GameBalanceProviderProps> = ({ childr
       }));
       return false; // Sync failed
     }
-  }, [fetchBalances, diceActor, crashActor, plinkoActor, rouletteActor]);
+  }, [fetchBalances, diceActor, crashActor, plinkoActor, rouletteActor, minesActor]);
 
   // Retry last operation
   const retryLastOperation = useCallback(async (game: GameType) => {
@@ -416,6 +427,10 @@ export const GameBalanceProvider: React.FC<GameBalanceProviderProps> = ({ childr
   useEffect(() => {
     if (rouletteActor) refreshBalances('roulette').catch(console.error);
   }, [rouletteActor]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (minesActor) refreshBalances('mines').catch(console.error);
+  }, [minesActor]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Cleanup timers on unmount
   useEffect(() => {

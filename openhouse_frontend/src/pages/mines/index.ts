@@ -1,0 +1,1 @@
+export { MinesGame } from './MinesGame';

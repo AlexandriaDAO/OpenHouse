@@ -13,6 +13,7 @@ import useCrashActor from '../hooks/actors/useCrashActor';
 import usePlinkoActor from '../hooks/actors/usePlinkoActor';
 import useRouletteActor from '../hooks/actors/useRouletteActor';
 import useDiceActor from '../hooks/actors/useDiceActor';
+import useMinesActor from '../hooks/actors/useMinesActor';
 import useLedgerActor from '../hooks/actors/useLedgerActor';
 
 // Helper to check if an error is a clock skew issue (NOT an auth error)
@@ -142,6 +143,7 @@ export function ActorProvider() {
   const plinko = usePlinkoActor();
   const roulette = useRouletteActor();
   const dice = useDiceActor();
+  const mines = useMinesActor();
   const ledger = useLedgerActor();
 
   // Track when we establish a valid authenticated session
@@ -255,6 +257,7 @@ export function ActorProvider() {
       plinko.setInterceptors(interceptors);
       roulette.setInterceptors(interceptors);
       dice.setInterceptors(interceptors);
+      mines.setInterceptors(interceptors);
       ledger.setInterceptors(interceptors);
     });
   }, [interceptors]);
